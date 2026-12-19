@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Genel Bakış - Oto Servis Yönetimi{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Servis Genel Bakış</h3>
+        <p class="text-muted mb-0">MS SQL Server (OtoServisDB) canlı verileri</p>
+    </div>
+    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+        <i class="bi bi-database-check me-1"></i>Veritabanı Bağlı
+    </span>
+</div>
+
+<!-- Özet Kartları -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small">Toplam Müşteri</div>
+                    <h2 class="fw-bold mb-0">{{ ozet.musteri_sayisi }}</h2>
+                </div>
+                <div class="kpi-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small">Kayıtlı Araç</div>
+                    <h2 class="fw-bold mb-0">{{ ozet.arac_sayisi }}</h2>
+                </div>
+                <div class="kpi-icon bg-info-subtle text-info">
+                    <i class="bi bi-car-front-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small">Aktif İş Emri</div>
+                    <h2 class="fw-bold mb-0">{{ ozet.aktif_is_emri }}</h2>
+                </div>
+                <div class="kpi-icon bg-warning-subtle text-warning">
+                    <i class="bi bi-tools"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small">Kritik Stok Parça</div>
+                    <h2 class="fw-bold mb-0 text-danger">{{ ozet.kritik_stok }}</h2>
+                </div>
+                <div class="kpi-icon bg-danger-subtle text-danger">
+                    <i class="bi bi-exclamation-triangle-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Son İş Emirleri -->
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="bi bi-clipboard2-pulse me-2 text-primary"></i>Son İş Emirleri
+                </h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>Plaka / Araç</th>
+                            <th>Müşteri</th>
+                            <th>Teknisyen</th>
+                            <th>Durum</th>
+                            <th>Giriş</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ie in son_is_emirleri %}
+                        <tr>
+                            <td class="fw-semibold">#{{ ie.IsEmriID }}</td>
+                            <td>
+                                <div class="fw-bold">{{ ie.Plaka }}</div>
+                                <small class="text-muted">{{ ie.Marka }} {{ ie.Model }}</small>
+                            </td>
+                            <td>{{ ie.MusteriAdi }}</td>
+                            <td>{{ ie.TeknisyenAdi }}</td>
+                            <td>
+                                {% if ie.Durum == 'Onarim' %}
+                                    <span class="badge bg-warning text-dark">Onarım</span>
+                                {% elif ie.Durum == 'Teshis' %}
+                                    <span class="badge bg-info text-dark">Teşhis</span>
+                                {% elif ie.Durum == 'Teslime Hazir' %}
+                                    <span class="badge bg-primary">Teslime Hazır</span>
+                                {% elif ie.Durum == 'Teslim Edildi' %}
+                                    <span class="badge bg-success">Teslim Edildi</span>
+                                {% elif ie.Durum == 'Iptal' %}
+                                    <span class="badge bg-danger">İptal</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ ie.Durum }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small>{{ ie.GirisTarihi.strftime('%d.%m.%Y %H:%M') if ie.GirisTarihi else '-' }}</small>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">Henüz iş emri kaydı yok.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kritik Stok Uyarıları -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-semibold text-danger">
+                    <i class="bi bi-box-seam me-2"></i>Kritik Stok Uyarıları
+                </h5>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for parca in kritik_parcalar %}
+                <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                    <div>
+                        <div class="fw-semibold">{{ parca.ParcaAdi }}</div>
+                        <small class="text-muted">Kod: {{ parca.ParcaKodu }} | Eşik: {{ parca.KritikStokSeviyesi }}</small>
+                    </div>
+                    <span class="badge bg-danger rounded-pill fs-6">{{ parca.StokAdedi }} adet</span>
+                </li>
+                {% else %}
+                <li class="list-group-item text-center text-muted py-4">Kritik seviyede parça yok.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
