@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Müşteri Düzenle' if duzenleme else 'Yeni Müşteri' }} - Oto Servis Yönetimi{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="fw-bold mb-0">
+                {{ 'Müşteri Bilgilerini Düzenle' if duzenleme else 'Yeni Müşteri Ekle' }}
+            </h3>
+            <a href="{{ url_for('musteri.liste') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Listeye Dön
+            </a>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Ad Soyad <span class="text-danger">*</span></label>
+                        <input type="text" name="ad_soyad" class="form-control" maxlength="100" required
+                               value="{{ musteri.AdSoyad if musteri else '' }}"
+                               placeholder="Örn: Ahmet Yılmaz">
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Telefon <span class="text-danger">*</span></label>
+                            <input type="text" name="telefon" class="form-control" maxlength="20" required
+                                   value="{{ musteri.Telefon if musteri else '' }}"
+                                   placeholder="Örn: 05321234567">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">E-posta</label>
+                            <input type="email" name="email" class="form-control" maxlength="120"
+                                   value="{{ musteri.Email if musteri and musteri.Email else '' }}"
+                                   placeholder="Örn: ahmet@mail.com">
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Adres</label>
+                        <textarea name="adres" class="form-control" rows="3" maxlength="250"
+                                  placeholder="İlçe / İl veya açık adres...">{{ musteri.Adres if musteri and musteri.Adres else '' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('musteri.liste') }}" class="btn btn-light border">İptal</a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-lg me-1"></i>{{ 'Güncelle' if duzenleme else 'Kaydet' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

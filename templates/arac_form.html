@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Araç Düzenle' if duzenleme else 'Yeni Araç' }} - Oto Servis Yönetimi{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="fw-bold mb-0">
+                {{ 'Araç Bilgilerini Düzenle' if duzenleme else 'Yeni Araç Kaydı' }}
+            </h3>
+            <a href="{{ url_for('arac.liste') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Listeye Dön
+            </a>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form method="POST">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Araç Sahibi (Müşteri) <span class="text-danger">*</span></label>
+                            <select name="musteri_id" class="form-select" required>
+                                <option value="">Müşteri seçiniz...</option>
+                                {% for m in musteriler %}
+                                <option value="{{ m.MusteriID }}"
+                                    {{ 'selected' if arac and arac.MusteriID == m.MusteriID else '' }}>
+                                    {{ m.AdSoyad }} ({{ m.Telefon }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Plaka <span class="text-danger">*</span></label>
+                            <input type="text" name="plaka" class="form-control text-uppercase" maxlength="15" required
+                                   value="{{ arac.Plaka if arac and arac.Plaka else '' }}"
+                                   placeholder="Örn: 38 KYS 202">
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Marka <span class="text-danger">*</span></label>
+                            <input type="text" name="marka" class="form-control" maxlength="50" required
+                                   value="{{ arac.Marka if arac and arac.Marka else '' }}"
+                                   placeholder="Örn: Renault">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Model <span class="text-danger">*</span></label>
+                            <input type="text" name="model" class="form-control" maxlength="50" required
+                                   value="{{ arac.Model if arac and arac.Model else '' }}"
+                                   placeholder="Örn: Clio">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Model Yılı <span class="text-danger">*</span></label>
+                            <input type="number" name="model_yili" class="form-control" min="1950" max="2030" required
+                                   value="{{ arac.ModelYili if arac and arac.ModelYili else '' }}"
+                                   placeholder="Örn: 2020">
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Kilometre <span class="text-danger">*</span></label>
+                            <input type="number" name="kilometre" class="form-control" min="0" required
+                                   value="{{ arac.Kilometre if arac and arac.Kilometre is not none else 0 }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Yakıt Tipi</label>
+                            <select name="yakit_tipi" class="form-select">
+                                <option value="">Seçiniz...</option>
+                                {% for yt in yakit_tipleri %}
+                                <option value="{{ yt }}"
+                                    {{ 'selected' if arac and arac.YakitTipi == yt else '' }}>
+                                    {{ yt }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Şasi No (Opsiyonel)</label>
+                            <input type="text" name="sasi_no" class="form-control text-uppercase" maxlength="30"
+                                   value="{{ arac.SasiNo if arac and arac.SasiNo else '' }}"
+                                   placeholder="17 haneli VIN">
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('arac.liste') }}" class="btn btn-light border">İptal</a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-lg me-1"></i>{{ 'Güncelle' if duzenleme else 'Kaydet' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

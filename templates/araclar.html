@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Araçlar - Oto Servis Yönetimi{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">
+            Araçlar
+            {% if secili_musteri %}
+                <span class="fs-5 text-primary fw-normal">— {{ secili_musteri.AdSoyad }}</span>
+            {% endif %}
+        </h3>
+        <p class="text-muted mb-0">Toplam {{ araclar|length }} araç listeleniyor</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if secili_musteri %}
+        <a href="{{ url_for('arac.liste') }}" class="btn btn-outline-secondary">Tüm Araçlar</a>
+        {% endif %}
+        <a href="{{ url_for('arac.ekle', musteri_id=secili_musteri.MusteriID if secili_musteri else None) }}"
+           class="btn btn-primary">
+            <i class="bi bi-plus-circle-fill me-1"></i>Yeni Araç
+        </a>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('arac.liste') }}" class="row g-2">
+            {% if secili_musteri %}
+            <input type="hidden" name="musteri_id" value="{{ secili_musteri.MusteriID }}">
+            {% endif %}
+            <div class="col-md-9">
+                <input type="text" name="q" value="{{ q }}" class="form-control"
+                       placeholder="Plaka, marka, model, şasi no veya müşteri adı ile ara...">
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-dark flex-fill">
+                    <i class="bi bi-search me-1"></i>Ara
+                </button>
+                {% if q %}
+                <a href="{{ url_for('arac.liste', musteri_id=secili_musteri.MusteriID if secili_musteri else None) }}"
+                   class="btn btn-outline-secondary">Temizle</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Plaka</th>
+                    <th>Marka / Model</th>
+                    <th>Yıl</th>
+                    <th>Yakıt</th>
+                    <th>Kilometre</th>
+                    <th>Araç Sahibi</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in araclar %}
+                <tr>
+                    <td>
+                        <span class="badge bg-dark fs-6">{{ a.Plaka }}</span>
+                        {% if a.SasiNo %}
+                        <div><small class="text-muted">Şasi: {{ a.SasiNo }}</small></div>
+                        {% endif %}
+                    </td>
+                    <td class="fw-semibold">{{ a.Marka }} {{ a.Model }}</td>
+                    <td>{{ a.ModelYili }}</td>
+                    <td>{{ a.YakitTipi or '-' }}</td>
+                    <td>{{ "{:,}".format(a.Kilometre).replace(",", ".") }} km</td>
+                    <td>
+                        <div>{{ a.MusteriAdi }}</div>
+                        <small class="text-muted">{{ a.MusteriTelefon }}</small>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('arac.duzenle', arac_id=a.AracID) }}"
+                           class="btn btn-sm btn-outline-primary" title="Düzenle">
+                            <i class="bi bi-pencil-square"></i>
+                        </a>
+                        <form method="POST" action="{{ url_for('arac.sil', arac_id=a.AracID) }}"
+                              class="d-inline"
+                              onsubmit="return confirm('{{ a.Plaka }} plakalı aracı silmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">Kayıtlı araç bulunamadı.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

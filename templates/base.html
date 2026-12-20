@@ -20,27 +20,30 @@
             <div class="collapse navbar-collapse" id="anaMenu">
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item">
-                        <a class="nav-link active" href="{{ url_for('index') }}">
+                        <a class="nav-link {{ 'active' if request.endpoint == 'index' else '' }}"
+                           href="{{ url_for('index') }}">
                             <i class="bi bi-speedometer2 me-1"></i>Genel Bakış
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link disabled" href="#" title="Sonraki adımda eklenecek">
+                        <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('musteri.') else '' }}"
+                           href="{{ url_for('musteri.liste') }}">
                             <i class="bi bi-people me-1"></i>Müşteriler
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link disabled" href="#" title="Sonraki adımda eklenecek">
+                        <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('arac.') else '' }}"
+                           href="{{ url_for('arac.liste') }}">
                             <i class="bi bi-car-front me-1"></i>Araçlar
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link disabled" href="#" title="Sonraki adımda eklenecek">
+                        <a class="nav-link disabled" href="#" title="4. Günde eklenecek">
                             <i class="bi bi-clipboard2-check me-1"></i>İş Emirleri
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link disabled" href="#" title="Sonraki adımda eklenecek">
+                        <a class="nav-link disabled" href="#" title="5. Günde eklenecek">
                             <i class="bi bi-box-seam me-1"></i>Yedek Parça
                         </a>
                     </li>
