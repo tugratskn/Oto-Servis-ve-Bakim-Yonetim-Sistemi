@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}İş Emirleri - Oto Servis Yönetimi{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">İş Emirleri</h3>
+        <p class="text-muted mb-0">Toplam {{ is_emirleri|length }} kayıt listeleniyor</p>
+    </div>
+    <a href="{{ url_for('is_emri.ekle') }}" class="btn btn-primary">
+        <i class="bi bi-clipboard2-plus-fill me-1"></i>Yeni İş Emri
+    </a>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('is_emri.liste') }}" class="row g-2">
+            <div class="col-md-6">
+                <input type="text" name="q" value="{{ q }}" class="form-control"
+                       placeholder="Plaka, marka, model, müşteri veya şikayet ile ara...">
+            </div>
+            <div class="col-md-3">
+                <select name="durum" class="form-select">
+                    <option value="">Tüm Durumlar</option>
+                    {% for kod, etiket, _ in durumlar %}
+                    <option value="{{ kod }}" {{ 'selected' if secili_durum == kod else '' }}>
+                        {{ etiket }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-dark flex-fill">
+                    <i class="bi bi-funnel me-1"></i>Filtrele
+                </button>
+                {% if q or secili_durum %}
+                <a href="{{ url_for('is_emri.liste') }}" class="btn btn-outline-secondary">Temizle</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Plaka / Araç</th>
+                    <th>Müşteri</th>
+                    <th>Şikayet</th>
+                    <th>Teknisyen</th>
+                    <th>Durum</th>
+                    <th>İşçilik</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ie in is_emirleri %}
+                {% set d_bilgi = durum_map.get(ie.Durum, {'etiket': ie.Durum, 'rozet': 'secondary'}) %}
+                <tr>
+                    <td class="fw-bold">#{{ ie.IsEmriID }}</td>
+                    <td>
+                        <div class="fw-bold">{{ ie.Plaka }}</div>
+                        <small class="text-muted">{{ ie.Marka }} {{ ie.Model }}</small>
+                    </td>
+                    <td>
+                        <div>{{ ie.MusteriAdi }}</div>
+                        <small class="text-muted">{{ ie.MusteriTelefon }}</small>
+                    </td>
+                    <td style="max-width: 240px;">
+                        <div class="text-truncate" title="{{ ie.MusteriSikayeti }}">{{ ie.MusteriSikayeti }}</div>
+                        <small class="text-muted">
+                            {{ ie.GirisTarihi.strftime('%d.%m.%Y %H:%M') if ie.GirisTarihi else '-' }}
+                        </small>
+                    </td>
+                    <td>{{ ie.TeknisyenAdi }}</td>
+                    <td>
+                        <span class="badge bg-{{ d_bilgi.rozet }}">{{ d_bilgi.etiket }}</span>
+                        <div><small class="text-muted">{{ ie.TeshisSayisi }} teşhis</small></div>
+                    </td>
+                    <td class="fw-semibold text-nowrap">
+                        {{ "{:,.2f}".format(ie.ToplamIscilik).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('is_emri.detay', is_emri_id=ie.IsEmriID) }}"
+                           class="btn btn-sm btn-primary">
+                            <i class="bi bi-eye me-1"></i>Detay
+                        </a>
+                        <form method="POST" action="{{ url_for('is_emri.sil', is_emri_id=ie.IsEmriID) }}"
+                              class="d-inline"
+                              onsubmit="return confirm('#{{ ie.IsEmriID }} numaralı iş emrini silmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">Kriterlere uygun iş emri bulunamadı.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

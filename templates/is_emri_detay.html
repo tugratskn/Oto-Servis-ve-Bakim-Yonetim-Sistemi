@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+
+{% block title %}İş Emri #{{ is_emri.IsEmriID }} - Oto Servis Yönetimi{% endblock %}
+
+{% block content %}
+{% set d_bilgi = durum_map.get(is_emri.Durum, {'etiket': is_emri.Durum, 'rozet': 'secondary'}) %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2">
+            <h3 class="fw-bold mb-0">İş Emri #{{ is_emri.IsEmriID }}</h3>
+            <span class="badge bg-{{ d_bilgi.rozet }} fs-6">{{ d_bilgi.etiket }}</span>
+        </div>
+        <p class="text-muted mb-0 mt-1">
+            {{ is_emri.Plaka }} — {{ is_emri.Marka }} {{ is_emri.Model }} ({{ is_emri.ModelYili }})
+        </p>
+    </div>
+    <a href="{{ url_for('is_emri.liste') }}" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>İş Emirlerine Dön
+    </a>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Araç & Şikayet Bilgileri -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="bi bi-car-front me-2 text-primary"></i>Kabul Bilgileri
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3 mb-3">
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Müşteri</div>
+                        <div class="fw-semibold">{{ is_emri.MusteriAdi }}</div>
+                        <small class="text-muted">{{ is_emri.MusteriTelefon }}</small>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small">Servis Danışmanı / Teknisyen</div>
+                        <div><strong>Danışman:</strong> {{ is_emri.DanismanAdi }}</div>
+                        <div><strong>Teknisyen:</strong> {{ is_emri.TeknisyenAdi }}</div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="text-muted small">Giriş Kilometresi</div>
+                        <div class="fw-semibold">{{ "{:,}".format(is_emri.GirisKilometre).replace(",", ".") }} km</div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="text-muted small">Giriş Tarihi</div>
+                        <div>{{ is_emri.GirisTarihi.strftime('%d.%m.%Y %H:%M') if is_emri.GirisTarihi else '-' }}</div>
+                    </div>
+                    <div class="col-sm-4">
+                        <div class="text-muted small">Çıkış Tarihi</div>
+                        <div>{{ is_emri.CikisTarihi.strftime('%d.%m.%Y %H:%M') if is_emri.CikisTarihi else '-' }}</div>
+                    </div>
+                </div>
+                <div class="p-3 bg-light rounded border">
+                    <div class="text-muted small mb-1">Müşteri Şikayeti</div>
+                    <div>{{ is_emri.MusteriSikayeti }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Durum ve Teknisyen Güncelleme -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="bi bi-sliders me-2 text-warning"></i>Durum & Atama Güncelle
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('is_emri.guncelle', is_emri_id=is_emri.IsEmriID) }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">İş Emri Durumu</label>
+                        <select name="durum" class="form-select" required>
+                            {% for kod, etiket, _ in durumlar %}
+                            <option value="{{ kod }}" {{ 'selected' if is_emri.Durum == kod else '' }}>
+                                {{ etiket }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Atanan Teknisyen</label>
+                        <select name="teknisyen_id" class="form-select">
+                            <option value="">Atanmadı</option>
+                            {% for t in teknisyenler %}
+                            <option value="{{ t.KullaniciID }}"
+                                {{ 'selected' if is_emri.AtananTeknisyenID == t.KullaniciID else '' }}>
+                                {{ t.AdSoyad }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Tahmini Teslim Tarihi</label>
+                        <input type="datetime-local" name="tahmini_teslim" class="form-control"
+                               value="{{ is_emri.TahminiTeslimTarihi.strftime('%Y-%m-%dT%H:%M') if is_emri.TahminiTeslimTarihi else '' }}">
+                    </div>
+                    <button type="submit" class="btn btn-dark w-100">
+                        <i class="bi bi-arrow-repeat me-1"></i>Değişiklikleri Kaydet
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ARIZA TEŞHİSLERİ -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-semibold">
+            <i class="bi bi-search-heart me-2 text-info"></i>Arıza Teşhisleri ({{ teshisler|length }})
+        </h5>
+        <span class="badge bg-light text-dark border">
+            Tahmini Toplam: {{ "{:,.2f}".format(toplam_tahmini).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+        </span>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('is_emri.teshis_ekle', is_emri_id=is_emri.IsEmriID) }}"
+              class="row g-2 align-items-end mb-4 p-3 bg-light rounded border">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Teknisyen</label>
+                <select name="teknisyen_id" class="form-select form-select-sm" required>
+                    <option value="">Seçiniz...</option>
+                    {% for t in teknisyenler %}
+                    <option value="{{ t.KullaniciID }}"
+                        {{ 'selected' if is_emri.AtananTeknisyenID == t.KullaniciID else '' }}>
+                        {{ t.AdSoyad }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Teşhis Açıklaması</label>
+                <input type="text" name="teshis_aciklamasi" class="form-control form-control-sm"
+                       maxlength="500" required placeholder="Tespit edilen arıza...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Tahmini Maliyet (₺)</label>
+                <input type="number" name="tahmini_maliyet" step="0.01" min="0"
+                       class="form-control form-control-sm" value="0" required>
+            </div>
+            <div class="col-md-1">
+                <div class="form-check mb-1">
+                    <input class="form-check-input" type="checkbox" name="musteri_onayi" value="1" id="onayCheck">
+                    <label class="form-check-label small" for="onayCheck">Onaylı</label>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">
+                    <i class="bi bi-plus-lg me-1"></i>Teşhis Ekle
+                </button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Teknisyen</th>
+                        <th>Teşhis Açıklaması</th>
+                        <th>Tahmini Maliyet</th>
+                        <th>Müşteri Onayı</th>
+                        <th>Tarih</th>
+                        <th class="text-end">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ts in teshisler %}
+                    <tr>
+                        <td class="fw-semibold">{{ ts.TeknisyenAdi }}</td>
+                        <td>{{ ts.TeshisAciklamasi }}</td>
+                        <td class="text-nowrap">
+                            {{ "{:,.2f}".format(ts.TahminiMaliyet).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+                        </td>
+                        <td>
+                            <form method="POST"
+                                  action="{{ url_for('is_emri.teshis_onay_degistir', is_emri_id=is_emri.IsEmriID, teshis_id=ts.TeshisID) }}"
+                                  class="d-inline">
+                                {% if ts.MusteriOnayi %}
+                                <button type="submit" class="btn btn-sm btn-success" title="Onayı kaldırmak için tıkla">
+                                    <i class="bi bi-check-circle me-1"></i>Onaylandı
+                                </button>
+                                {% else %}
+                                <button type="submit" class="btn btn-sm btn-outline-warning text-dark" title="Onaylamak için tıkla">
+                                    <i class="bi bi-hourglass-split me-1"></i>Onay Bekliyor
+                                </button>
+                                {% endif %}
+                            </form>
+                        </td>
+                        <td><small>{{ ts.TeshisTarihi.strftime('%d.%m.%Y %H:%M') if ts.TeshisTarihi else '-' }}</small></td>
+                        <td class="text-end">
+                            <form method="POST"
+                                  action="{{ url_for('is_emri.teshis_sil', is_emri_id=is_emri.IsEmriID, teshis_id=ts.TeshisID) }}"
+                                  onsubmit="return confirm('Bu teşhis kaydını silmek istediğinize emin misiniz?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-3">Henüz arıza teşhisi eklenmemiş.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- İŞÇİLİK KALEMLERİ -->
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-semibold">
+            <i class="bi bi-wrench-adjustable me-2 text-success"></i>İşçilik Kalemleri ({{ iscilikler|length }})
+        </h5>
+        <div class="d-flex gap-2">
+            <span class="badge bg-light text-dark border">
+                Toplam Süre: {{ "%.2f"|format(toplam_saat) }} saat
+            </span>
+            <span class="badge bg-success-subtle text-success border border-success-subtle">
+                Toplam İşçilik: {{ "{:,.2f}".format(toplam_iscilik).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+            </span>
+        </div>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('is_emri.iscilik_ekle', is_emri_id=is_emri.IsEmriID) }}"
+              class="row g-2 align-items-end mb-4 p-3 bg-light rounded border">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Teknisyen</label>
+                <select name="teknisyen_id" class="form-select form-select-sm" required>
+                    <option value="">Seçiniz...</option>
+                    {% for t in teknisyenler %}
+                    <option value="{{ t.KullaniciID }}"
+                        {{ 'selected' if is_emri.AtananTeknisyenID == t.KullaniciID else '' }}>
+                        {{ t.AdSoyad }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Yapılan İşlem</label>
+                <input type="text" name="islem_aciklamasi" class="form-control form-control-sm"
+                       maxlength="250" required placeholder="Örn: Ön fren balatası değişimi">
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small fw-semibold">Süre (sa)</label>
+                <input type="number" name="sure_saat" step="0.25" min="0.25"
+                       class="form-control form-control-sm" value="1.00" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Ücret (₺)</label>
+                <input type="number" name="iscilik_ucreti" step="0.01" min="0"
+                       class="form-control form-control-sm" required placeholder="800">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-success w-100">
+                    <i class="bi bi-plus-lg me-1"></i>İşçilik Ekle
+                </button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Teknisyen</th>
+                        <th>İşlem Açıklaması</th>
+                        <th>Süre</th>
+                        <th>İşçilik Ücreti</th>
+                        <th>Tarih</th>
+                        <th class="text-end">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ik in iscilikler %}
+                    <tr>
+                        <td class="fw-semibold">{{ ik.TeknisyenAdi }}</td>
+                        <td>{{ ik.IslemAciklamasi }}</td>
+                        <td>{{ "%.2f"|format(ik.SureSaat) }} saat</td>
+                        <td class="fw-semibold text-nowrap">
+                            {{ "{:,.2f}".format(ik.IscilikUcreti).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+                        </td>
+                        <td><small>{{ ik.IslemTarihi.strftime('%d.%m.%Y %H:%M') if ik.IslemTarihi else '-' }}</small></td>
+                        <td class="text-end">
+                            <form method="POST"
+                                  action="{{ url_for('is_emri.iscilik_sil', is_emri_id=is_emri.IsEmriID, iscilik_id=ik.IscilikID) }}"
+                                  onsubmit="return confirm('Bu işçilik kalemini silmek istediğinize emin misiniz?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-3">Henüz işçilik kalemi eklenmemiş.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

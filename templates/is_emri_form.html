@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Yeni İş Emri - Oto Servis Yönetimi{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="fw-bold mb-0">Yeni İş Emri Aç</h3>
+            <a href="{{ url_for('is_emri.liste') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Listeye Dön
+            </a>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form method="POST">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-7">
+                            <label class="form-label fw-semibold">Araç <span class="text-danger">*</span></label>
+                            <select name="arac_id" id="aracSecim" class="form-select" required>
+                                <option value="">Araç seçiniz...</option>
+                                {% for a in araclar %}
+                                <option value="{{ a.AracID }}" data-km="{{ a.Kilometre }}"
+                                    {{ 'selected' if form_verisi and form_verisi.AracID == a.AracID else '' }}>
+                                    {{ a.Plaka }} — {{ a.Marka }} {{ a.Model }} ({{ a.MusteriAdi }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold">Giriş Kilometresi <span class="text-danger">*</span></label>
+                            <input type="number" name="giris_kilometre" id="girisKmInput" class="form-control"
+                                   min="0" required
+                                   value="{{ form_verisi.GirisKilometre if form_verisi else '' }}"
+                                   placeholder="Örn: 115000">
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Servis Danışmanı <span class="text-danger">*</span></label>
+                            <select name="danisman_id" class="form-select" required>
+                                <option value="">Danışman seçiniz...</option>
+                                {% for d in danismanlar %}
+                                <option value="{{ d.KullaniciID }}"
+                                    {{ 'selected' if form_verisi and form_verisi.DanismanID == d.KullaniciID else '' }}>
+                                    {{ d.AdSoyad }} ({{ d.Rol }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Atanan Teknisyen</label>
+                            <select name="teknisyen_id" class="form-select">
+                                <option value="">Henüz atanmadı</option>
+                                {% for t in teknisyenler %}
+                                <option value="{{ t.KullaniciID }}"
+                                    {{ 'selected' if form_verisi and form_verisi.AtananTeknisyenID == t.KullaniciID else '' }}>
+                                    {{ t.AdSoyad }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Başlangıç Durumu</label>
+                            <select name="durum" class="form-select">
+                                {% for kod, etiket, _ in durumlar %}
+                                <option value="{{ kod }}"
+                                    {{ 'selected' if (form_verisi and form_verisi.Durum == kod) or (not form_verisi and kod == 'Bekliyor') else '' }}>
+                                    {{ etiket }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Tahmini Teslim Tarihi (Opsiyonel)</label>
+                            <input type="datetime-local" name="tahmini_teslim" class="form-control"
+                                   value="{{ form_verisi.TahminiTeslimTarihi if form_verisi else '' }}">
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Müşteri Şikayeti / Talep <span class="text-danger">*</span></label>
+                        <textarea name="musteri_sikayeti" class="form-control" rows="4" maxlength="500" required
+                                  placeholder="Örn: 10 bin km periyodik bakım, ön takımdan ses geliyor...">{{ form_verisi.MusteriSikayeti if form_verisi else '' }}</textarea>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('is_emri.liste') }}" class="btn btn-light border">İptal</a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-lg me-1"></i>İş Emrini Aç
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById("aracSecim").addEventListener("change", function () {
+    const secili = this.options[this.selectedIndex];
+    const km = secili.getAttribute("data-km");
+    if (km !== null) {
+        document.getElementById("girisKmInput").value = km;
+    }
+});
+</script>
+{% endblock %}

@@ -3,14 +3,19 @@
 {% block title %}Genel Bakış - Oto Servis Yönetimi{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
         <h3 class="fw-bold mb-1">Servis Genel Bakış</h3>
         <p class="text-muted mb-0">MS SQL Server (OtoServisDB) canlı verileri</p>
     </div>
-    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
-        <i class="bi bi-database-check me-1"></i>Veritabanı Bağlı
-    </span>
+    <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+            <i class="bi bi-database-check me-1"></i>Veritabanı Bağlı
+        </span>
+        <a href="{{ url_for('is_emri.ekle') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-circle me-1"></i>Yeni İş Emri
+        </a>
+    </div>
 </div>
 
 <!-- Özet Kartları -->
@@ -76,10 +81,11 @@
     <!-- Son İş Emirleri -->
     <div class="col-lg-8">
         <div class="card shadow-sm">
-            <div class="card-header bg-white py-3">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
                 <h5 class="mb-0 fw-semibold">
                     <i class="bi bi-clipboard2-pulse me-2 text-primary"></i>Son İş Emirleri
                 </h5>
+                <a href="{{ url_for('is_emri.liste') }}" class="btn btn-sm btn-outline-primary">Tümünü Gör</a>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -90,7 +96,7 @@
                             <th>Müşteri</th>
                             <th>Teknisyen</th>
                             <th>Durum</th>
-                            <th>Giriş</th>
+                            <th class="text-end">İşlem</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -118,8 +124,9 @@
                                     <span class="badge bg-secondary">{{ ie.Durum }}</span>
                                 {% endif %}
                             </td>
-                            <td>
-                                <small>{{ ie.GirisTarihi.strftime('%d.%m.%Y %H:%M') if ie.GirisTarihi else '-' }}</small>
+                            <td class="text-end">
+                                <a href="{{ url_for('is_emri.detay', is_emri_id=ie.IsEmriID) }}"
+                                   class="btn btn-sm btn-outline-dark">Detay</a>
                             </td>
                         </tr>
                         {% else %}
