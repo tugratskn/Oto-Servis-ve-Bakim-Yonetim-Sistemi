@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Yedek Parçalar - Oto Servis Yönetimi{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Yedek Parça Stoğu</h3>
+        <p class="text-muted mb-0">
+            Toplam {{ parcalar|length }} parça listeleniyor
+            {% if kritik_sayisi > 0 %}
+                — <span class="text-danger fw-semibold">{{ kritik_sayisi }} kritik stok uyarısı</span>
+            {% endif %}
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if sadece_kritik %}
+        <a href="{{ url_for('parca.liste') }}" class="btn btn-outline-secondary">Tüm Parçalar</a>
+        {% else %}
+        <a href="{{ url_for('parca.liste', kritik=1) }}" class="btn btn-outline-danger">
+            <i class="bi bi-exclamation-triangle me-1"></i>Kritik Stok ({{ kritik_sayisi }})
+        </a>
+        {% endif %}
+        <a href="{{ url_for('parca.ekle') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle-fill me-1"></i>Yeni Parça
+        </a>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ url_for('parca.liste') }}" class="row g-2">
+            {% if sadece_kritik %}
+            <input type="hidden" name="kritik" value="1">
+            {% endif %}
+            <div class="col-md-9">
+                <input type="text" name="q" value="{{ q }}" class="form-control"
+                       placeholder="Parça kodu, parça adı veya kategori ile ara...">
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-dark flex-fill">
+                    <i class="bi bi-search me-1"></i>Ara
+                </button>
+                {% if q %}
+                <a href="{{ url_for('parca.liste', kritik=1 if sadece_kritik else None) }}"
+                   class="btn btn-outline-secondary">Temizle</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Parça Kodu</th>
+                    <th>Parça Adı</th>
+                    <th>Kategori</th>
+                    <th>Birim Fiyat</th>
+                    <th>Stok Durumu</th>
+                    <th>Hızlı Stok Girişi</th>
+                    <th class="text-end">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in parcalar %}
+                {% set kritik = p.StokAdedi <= p.KritikStokSeviyesi %}
+                <tr class="{{ 'table-danger' if kritik else '' }}">
+                    <td><span class="badge bg-dark">{{ p.ParcaKodu }}</span></td>
+                    <td class="fw-semibold">{{ p.ParcaAdi }}</td>
+                    <td>{{ p.Kategori or '-' }}</td>
+                    <td class="fw-semibold text-nowrap">
+                        {{ "{:,.2f}".format(p.BirimFiyat).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+                    </td>
+                    <td>
+                        <span class="badge bg-{{ 'danger' if kritik else 'success' }} fs-6">
+                            {{ p.StokAdedi }} adet
+                        </span>
+                        <div><small class="text-muted">Kritik eşik: {{ p.KritikStokSeviyesi }}</small></div>
+                    </td>
+                    <td>
+                        <form method="POST" action="{{ url_for('parca.stok_ekle', parca_id=p.ParcaID) }}"
+                              class="d-flex gap-1" style="max-width: 150px;">
+                            <input type="number" name="adet" min="1" value="5"
+                                   class="form-control form-control-sm" required>
+                            <button type="submit" class="btn btn-sm btn-success text-nowrap" title="Stok Ekle">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </form>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('parca.duzenle', parca_id=p.ParcaID) }}"
+                           class="btn btn-sm btn-outline-primary" title="Düzenle">
+                            <i class="bi bi-pencil-square"></i>
+                        </a>
+                        <form method="POST" action="{{ url_for('parca.sil', parca_id=p.ParcaID) }}"
+                              class="d-inline"
+                              onsubmit="return confirm('{{ p.ParcaAdi }} kaydını silmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">Kayıtlı yedek parça bulunamadı.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

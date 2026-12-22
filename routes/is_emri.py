@@ -50,6 +50,16 @@ def _teknisyenleri_getir():
     )
 
 
+def _parcalari_getir():
+    return fetch_all(
+        """
+        SELECT ParcaID, ParcaKodu, ParcaAdi, StokAdedi, BirimFiyat
+        FROM YedekParcalar
+        ORDER BY ParcaAdi ASC
+        """
+    )
+
+
 def _tarih_cozumle(deger):
     deger = (deger or "").strip()
     if not deger:
@@ -202,7 +212,6 @@ def ekle():
             ),
         )
 
-        # Araç güncel kilometresi giriş kilometresinden düşükse otomatik yükselt
         execute_query(
             "UPDATE Araclar SET Kilometre = ? WHERE AracID = ? AND Kilometre < ?",
             (giris_km, int(arac_id), giris_km),
@@ -301,22 +310,59 @@ def detay(is_emri_id):
         (is_emri_id,),
     )
 
+    kullanilan_parcalar = fetch_all(
+        """
+        SELECT
+            kp.KullanimID,
+            kp.ParcaID,
+            kp.Adet,
+            kp.BirimFiyat,
+            (kp.Adet * kp.BirimFiyat) AS SatirToplam,
+            kp.EklenmeTarihi,
+            yp.ParcaKodu,
+            yp.ParcaAdi,
+            yp.StokAdedi
+        FROM KullanilanParcalar kp
+        INNER JOIN YedekParcalar yp ON kp.ParcaID = yp.ParcaID
+        WHERE kp.IsEmriID = ?
+        ORDER BY kp.EklenmeTarihi DESC
+        """,
+        (is_emri_id,),
+    )
+
+    fatura = fetch_one(
+        """
+        SELECT FaturaID, FaturaNo, GenelToplam, OdemeDurumu
+        FROM Faturalar
+        WHERE IsEmriID = ?
+        """,
+        (is_emri_id,),
+    )
+
     teknisyenler = _teknisyenleri_getir()
+    parcalar = _parcalari_getir()
     toplam_tahmini = sum(float(t["TahminiMaliyet"]) for t in teshisler)
     toplam_iscilik = sum(float(i["IscilikUcreti"]) for i in iscilikler)
     toplam_saat = sum(float(i["SureSaat"]) for i in iscilikler)
+    toplam_parca = sum(float(p["SatirToplam"]) for p in kullanilan_parcalar)
+    ara_toplam = toplam_iscilik + toplam_parca
 
     return render_template(
         "is_emri_detay.html",
         is_emri=is_emri,
         teshisler=teshisler,
         iscilikler=iscilikler,
+        kullanilan_parcalar=kullanilan_parcalar,
+        fatura=fatura,
         teknisyenler=teknisyenler,
+        parcalar=parcalar,
         durumlar=DURUMLAR,
         durum_map=DURUM_MAP,
         toplam_tahmini=toplam_tahmini,
         toplam_iscilik=toplam_iscilik,
         toplam_saat=toplam_saat,
+        toplam_parca=toplam_parca,
+        ara_toplam=ara_toplam,
     )
 
 
@@ -488,4 +534,61 @@ def iscilik_sil(is_emri_id, iscilik_id):
         (iscilik_id, is_emri_id),
     )
     flash("İşçilik kalemi silindi.", "success")
+    return redirect(url_for("is_emri.detay", is_emri_id=is_emri_id))
+
+
+@is_emri_bp.route("/<int:is_emri_id>/parca-ekle", methods=["POST"])
+def parca_ekle(is_emri_id):
+    parca_id = request.form.get("parca_id", "").strip()
+    adet_str = request.form.get("adet", "1").strip()
+    fiyat_str = request.form.get("birim_fiyat", "").strip()
+
+    if not parca_id.isdigit():
+        flash("Lütfen yedek parça seçiniz.", "danger")
+        return redirect(url_for("is_emri.detay", is_emri_id=is_emri_id))
+
+    parca = fetch_one(
+        "SELECT ParcaID, ParcaAdi, BirimFiyat FROM YedekParcalar WHERE ParcaID = ?",
+        (int(parca_id),),
+    )
+    if not parca:
+        flash("Seçilen yedek parça bulunamadı.", "danger")
+        return redirect(url_for("is_emri.detay", is_emri_id=is_emri_id))
+
+    try:
+        adet = int(adet_str)
+        birim_fiyat = _ondalik_cozumle(fiyat_str) if fiyat_str else float(parca["BirimFiyat"])
+    except ValueError:
+        flash("Adet ve birim fiyat sayısal olmalıdır.", "danger")
+        return redirect(url_for("is_emri.detay", is_emri_id=is_emri_id))
+
+    if adet <= 0 or birim_fiyat < 0:
+        flash("Adet 0'dan büyük, birim fiyat en az 0 olmalıdır.", "danger")
+        return redirect(url_for("is_emri.detay", is_emri_id=is_emri_id))
+
+    try:
+        execute_query(
+            """
+            INSERT INTO KullanilanParcalar (IsEmriID, ParcaID, Adet, BirimFiyat)
+            VALUES (?, ?, ?, ?)
+            """,
+            (is_emri_id, int(parca_id), adet, birim_fiyat),
+        )
+        flash(f"'{parca['ParcaAdi']}' ({adet} adet) eklendi ve stoktan otomatik düşüldü.", "success")
+    except pyodbc.Error as err:
+        if "Yetersiz yedek parca stogu" in str(err):
+            flash("Yetersiz yedek parça stoğu! İstenen adet mevcut stoktan fazla.", "danger")
+        else:
+            flash("Parça eklenirken bir veritabanı hatası oluştu.", "danger")
+
+    return redirect(url_for("is_emri.detay", is_emri_id=is_emri_id))
+
+
+@is_emri_bp.route("/<int:is_emri_id>/parca/<int:kullanim_id>/sil", methods=["POST"])
+def parca_sil(is_emri_id, kullanim_id):
+    execute_query(
+        "DELETE FROM KullanilanParcalar WHERE KullanimID = ? AND IsEmriID = ?",
+        (kullanim_id, is_emri_id),
+    )
+    flash("Kullanılan parça silindi ve stoğa otomatik iade edildi.", "success")
     return redirect(url_for("is_emri.detay", is_emri_id=is_emri_id))

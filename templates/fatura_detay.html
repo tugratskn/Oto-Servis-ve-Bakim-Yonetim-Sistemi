@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% block title %}{{ fatura.FaturaNo }} - Oto Servis Yönetimi{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4 no-print">
+    <div>
+        <h3 class="fw-bold mb-0">Fatura: {{ fatura.FaturaNo }}</h3>
+        <p class="text-muted mb-0">İş Emri #{{ fatura.IsEmriID }} — {{ fatura.Plaka }}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('is_emri.detay', is_emri_id=fatura.IsEmriID) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-clipboard2-check me-1"></i>İş Emrine Git
+        </a>
+        {% if fatura.OdemeDurumu != 'Odendi' %}
+        <form method="POST" action="{{ url_for('fatura.yeniden_hesapla', fatura_id=fatura.FaturaID) }}" class="d-inline">
+            <button type="submit" class="btn btn-outline-warning text-dark">
+                <i class="bi bi-arrow-clockwise me-1"></i>Tutarı Yeniden Hesapla
+            </button>
+        </form>
+        {% endif %}
+        <button type="button" onclick="window.print()" class="btn btn-dark">
+            <i class="bi bi-printer me-1"></i>Yazdır
+        </button>
+        <a href="{{ url_for('fatura.liste') }}" class="btn btn-outline-secondary">Listeye Dön</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4">
+                    <div>
+                        <h4 class="fw-bold mb-1">OTO SERVİS VE BAKIM MERKEZİ</h4>
+                        <div class="text-muted small">Servis Hizmet ve Yedek Parça Faturası</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold fs-5">{{ fatura.FaturaNo }}</div>
+                        <div class="text-muted small">
+                            Tarih: {{ fatura.FaturaTarihi.strftime('%d.%m.%Y %H:%M') if fatura.FaturaTarihi else '-' }}
+                        </div>
+                        <span class="badge bg-{{ 'success' if fatura.OdemeDurumu == 'Odendi' else 'warning text-dark' }} mt-1">
+                            {{ 'Ödendi' if fatura.OdemeDurumu == 'Odendi' else 'Ödenmedi' }}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-sm-6">
+                        <div class="text-muted small fw-semibold">MÜŞTERİ BİLGİLERİ</div>
+                        <div class="fw-bold">{{ fatura.MusteriAdi }}</div>
+                        <div class="small">{{ fatura.MusteriTelefon }}</div>
+                        {% if fatura.MusteriEmail %}
+                        <div class="small text-muted">{{ fatura.MusteriEmail }}</div>
+                        {% endif %}
+                        {% if fatura.MusteriAdres %}
+                        <div class="small text-muted">{{ fatura.MusteriAdres }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="text-muted small fw-semibold">ARAÇ VE SERVİS BİLGİLERİ</div>
+                        <div class="fw-bold">{{ fatura.Plaka }} — {{ fatura.Marka }} {{ fatura.Model }} ({{ fatura.ModelYili }})</div>
+                        <div class="small">İş Emri: #{{ fatura.IsEmriID }}</div>
+                        <div class="small">Giriş Km: {{ "{:,}".format(fatura.GirisKilometre).replace(",", ".") }} km</div>
+                        {% if fatura.OdemeTipi %}
+                        <div class="small">Ödeme Tipi: {{ odeme_tipi_etiket.get(fatura.OdemeTipi, fatura.OdemeTipi) }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <h6 class="fw-bold border-bottom pb-2 mb-2">Kullanılan Yedek Parçalar</h6>
+                <div class="table-responsive mb-4">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Kod</th>
+                                <th>Parça Adı</th>
+                                <th class="text-center">Adet</th>
+                                <th class="text-end">Birim Fiyat</th>
+                                <th class="text-end">Tutar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for kp in kullanilan_parcalar %}
+                            <tr>
+                                <td><small class="text-muted">{{ kp.ParcaKodu }}</small></td>
+                                <td>{{ kp.ParcaAdi }}</td>
+                                <td class="text-center">{{ kp.Adet }}</td>
+                                <td class="text-end text-nowrap">
+                                    {{ "{:,.2f}".format(kp.BirimFiyat).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+                                </td>
+                                <td class="text-end fw-semibold text-nowrap">
+                                    {{ "{:,.2f}".format(kp.SatirToplam).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-2">Yedek parça kalemi bulunmuyor.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <h6 class="fw-bold border-bottom pb-2 mb-2">İşçilik Kalemleri</h6>
+                <div class="table-responsive mb-4">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Yapılan İşlem</th>
+                                <th>Teknisyen</th>
+                                <th class="text-center">Süre</th>
+                                <th class="text-end">Ücret</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for ik in iscilikler %}
+                            <tr>
+                                <td>{{ ik.IslemAciklamasi }}</td>
+                                <td>{{ ik.TeknisyenAdi }}</td>
+                                <td class="text-center">{{ "%.2f"|format(ik.SureSaat) }} sa</td>
+                                <td class="text-end fw-semibold text-nowrap">
+                                    {{ "{:,.2f}".format(ik.IscilikUcreti).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-2">İşçilik kalemi bulunmuyor.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="row justify-content-end">
+                    <div class="col-sm-6">
+                        <table class="table table-sm mb-0">
+                            <tr>
+                                <td class="text-muted">Parça Toplam</td>
+                                <td class="text-end">
+                                    {{ "{:,.2f}".format(fatura.ParcaToplam).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">İşçilik Toplam</td>
+                                <td class="text-end">
+                                    {{ "{:,.2f}".format(fatura.IscilikToplam).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">Ara Toplam</td>
+                                <td class="text-end fw-semibold">
+                                    {{ "{:,.2f}".format(ara_toplam).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-muted">KDV (%{{ "%.0f"|format(fatura.KdvOrani) }})</td>
+                                <td class="text-end">
+                                    {{ "{:,.2f}".format(kdv_tutari).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+                                </td>
+                            </tr>
+                            <tr class="table-light">
+                                <td class="fw-bold fs-5">GENEL TOPLAM</td>
+                                <td class="text-end fw-bold fs-5 text-primary text-nowrap">
+                                    {{ "{:,.2f}".format(fatura.GenelToplam).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4 no-print">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="bi bi-credit-card me-2 text-success"></i>Ödeme Yönetimi
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('fatura.odeme_guncelle', fatura_id=fatura.FaturaID) }}">
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Ödeme Tipi</label>
+                        <select name="odeme_tipi" class="form-select">
+                            <option value="">Seçiniz...</option>
+                            {% for kod, etiket in odeme_tipleri %}
+                            <option value="{{ kod }}" {{ 'selected' if fatura.OdemeTipi == kod else '' }}>
+                                {{ etiket }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label small fw-semibold">Ödeme Durumu</label>
+                        <select name="odeme_durumu" class="form-select" required>
+                            <option value="Odenmedi" {{ 'selected' if fatura.OdemeDurumu == 'Odenmedi' else '' }}>Ödenmedi</option>
+                            <option value="Odendi" {{ 'selected' if fatura.OdemeDurumu == 'Odendi' else '' }}>Ödendi</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-check2-circle me-1"></i>Ödeme Bilgisini Kaydet
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

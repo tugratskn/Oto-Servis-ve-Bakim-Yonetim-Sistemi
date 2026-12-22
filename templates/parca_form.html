@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Parça Düzenle' if duzenleme else 'Yeni Yedek Parça' }} - Oto Servis Yönetimi{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3 class="fw-bold mb-0">
+                {{ 'Yedek Parça Düzenle' if duzenleme else 'Yeni Yedek Parça Ekle' }}
+            </h3>
+            <a href="{{ url_for('parca.liste') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i>Listeye Dön
+            </a>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form method="POST">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold">Parça Kodu <span class="text-danger">*</span></label>
+                            <input type="text" name="parca_kodu" class="form-control text-uppercase"
+                                   maxlength="40" required
+                                   value="{{ parca.ParcaKodu if parca else '' }}"
+                                   placeholder="Örn: FLT-HAVA-01">
+                        </div>
+                        <div class="col-md-7">
+                            <label class="form-label fw-semibold">Parça Adı <span class="text-danger">*</span></label>
+                            <input type="text" name="parca_adi" class="form-control"
+                                   maxlength="120" required
+                                   value="{{ parca.ParcaAdi if parca else '' }}"
+                                   placeholder="Örn: Hava Filtresi">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Kategori</label>
+                        <input type="text" name="kategori" list="kategoriListesi" class="form-control"
+                               maxlength="50"
+                               value="{{ parca.Kategori if parca and parca.Kategori else '' }}"
+                               placeholder="Kategori seçin veya yazın...">
+                        <datalist id="kategoriListesi">
+                            {% for kat in kategoriler %}
+                            <option value="{{ kat }}">
+                            {% endfor %}
+                        </datalist>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Stok Adedi <span class="text-danger">*</span></label>
+                            <input type="number" name="stok_adedi" class="form-control" min="0" required
+                                   value="{{ parca.StokAdedi if parca and parca.StokAdedi is not none else 0 }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Kritik Stok Eşiği <span class="text-danger">*</span></label>
+                            <input type="number" name="kritik_stok" class="form-control" min="0" required
+                                   value="{{ parca.KritikStokSeviyesi if parca and parca.KritikStokSeviyesi is not none else 5 }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Birim Fiyat (₺) <span class="text-danger">*</span></label>
+                            <input type="number" name="birim_fiyat" step="0.01" min="0" class="form-control" required
+                                   value="{{ parca.BirimFiyat if parca and parca.BirimFiyat is not none else '' }}"
+                                   placeholder="0.00">
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('parca.liste') }}" class="btn btn-light border">İptal</a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-lg me-1"></i>{{ 'Güncelle' if duzenleme else 'Kaydet' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

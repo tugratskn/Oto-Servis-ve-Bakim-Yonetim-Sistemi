@@ -38,3 +38,18 @@ main {
     border: none;
     border-radius: 12px;
 }
+
+@media print {
+    body {
+        background-color: #ffffff;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+
+    .card {
+        box-shadow: none !important;
+        border: 1px solid #dee2e6 !important;
+    }
+}

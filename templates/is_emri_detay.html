@@ -21,7 +21,6 @@
 </div>
 
 <div class="row g-4 mb-4">
-    <!-- Araç & Şikayet Bilgileri -->
     <div class="col-lg-7">
         <div class="card shadow-sm h-100">
             <div class="card-header bg-white py-3">
@@ -62,7 +61,6 @@
         </div>
     </div>
 
-    <!-- Durum ve Teknisyen Güncelleme -->
     <div class="col-lg-5">
         <div class="card shadow-sm h-100">
             <div class="card-header bg-white py-3">
@@ -213,8 +211,95 @@
     </div>
 </div>
 
+<!-- KULLANILAN YEDEK PARÇALAR -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-semibold">
+            <i class="bi bi-box-seam me-2 text-primary"></i>Kullanılan Yedek Parçalar ({{ kullanilan_parcalar|length }})
+        </h5>
+        <span class="badge bg-primary-subtle text-primary border border-primary-subtle">
+            Parça Toplam: {{ "{:,.2f}".format(toplam_parca).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+        </span>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('is_emri.parca_ekle', is_emri_id=is_emri.IsEmriID) }}"
+              class="row g-2 align-items-end mb-4 p-3 bg-light rounded border">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold">Yedek Parça</label>
+                <select name="parca_id" id="parcaSecim" class="form-select form-select-sm" required>
+                    <option value="">Parça seçiniz...</option>
+                    {% for p in parcalar %}
+                    <option value="{{ p.ParcaID }}" data-fiyat="{{ p.BirimFiyat }}">
+                        {{ p.ParcaKodu }} — {{ p.ParcaAdi }} (Stok: {{ p.StokAdedi }} | {{ "%.2f"|format(p.BirimFiyat) }} ₺)
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Adet</label>
+                <input type="number" name="adet" min="1" value="1" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Birim Fiyat (₺)</label>
+                <input type="number" name="birim_fiyat" id="parcaFiyatInput" step="0.01" min="0"
+                       class="form-control form-control-sm" placeholder="Otomatik">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-primary w-100">
+                    <i class="bi bi-plus-lg me-1"></i>Parça Ekle
+                </button>
+            </div>
+        </form>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Kod</th>
+                        <th>Parça Adı</th>
+                        <th>Adet</th>
+                        <th>Birim Fiyat</th>
+                        <th>Satır Toplam</th>
+                        <th>Tarih</th>
+                        <th class="text-end">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for kp in kullanilan_parcalar %}
+                    <tr>
+                        <td><span class="badge bg-dark">{{ kp.ParcaKodu }}</span></td>
+                        <td class="fw-semibold">{{ kp.ParcaAdi }}</td>
+                        <td>{{ kp.Adet }} adet</td>
+                        <td class="text-nowrap">
+                            {{ "{:,.2f}".format(kp.BirimFiyat).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+                        </td>
+                        <td class="fw-semibold text-nowrap">
+                            {{ "{:,.2f}".format(kp.SatirToplam).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+                        </td>
+                        <td><small>{{ kp.EklenmeTarihi.strftime('%d.%m.%Y %H:%M') if kp.EklenmeTarihi else '-' }}</small></td>
+                        <td class="text-end">
+                            <form method="POST"
+                                  action="{{ url_for('is_emri.parca_sil', is_emri_id=is_emri.IsEmriID, kullanim_id=kp.KullanimID) }}"
+                                  onsubmit="return confirm('Bu parçayı iş emrinden silip stoğa iade etmek istediğinize emin misiniz?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Sil ve Stoğa İade Et">
+                                    <i class="bi bi-arrow-counterclockwise"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-3">Henüz yedek parça eklenmemiş.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
 <!-- İŞÇİLİK KALEMLERİ -->
-<div class="card shadow-sm">
+<div class="card shadow-sm mb-4">
     <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
         <h5 class="mb-0 fw-semibold">
             <i class="bi bi-wrench-adjustable me-2 text-success"></i>İşçilik Kalemleri ({{ iscilikler|length }})
@@ -307,4 +392,77 @@
         </div>
     </div>
 </div>
+
+<!-- MALİYET ÖZETİ VE FATURA -->
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-semibold">
+            <i class="bi bi-receipt-cutoff me-2 text-dark"></i>Maliyet Özeti ve Fatura
+        </h5>
+    </div>
+    <div class="card-body">
+        <div class="row align-items-center g-3">
+            <div class="col-md-6">
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">Yedek Parça Toplamı:</span>
+                    <span class="fw-semibold">{{ "{:,.2f}".format(toplam_parca).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺</span>
+                </div>
+                <div class="d-flex justify-content-between mb-1">
+                    <span class="text-muted">İşçilik Toplamı:</span>
+                    <span class="fw-semibold">{{ "{:,.2f}".format(toplam_iscilik).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺</span>
+                </div>
+                <div class="d-flex justify-content-between border-top pt-2">
+                    <span class="fw-bold">KDV Hariç Ara Toplam:</span>
+                    <span class="fw-bold text-primary">{{ "{:,.2f}".format(ara_toplam).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺</span>
+                </div>
+            </div>
+            <div class="col-md-6 text-md-end">
+                {% if fatura %}
+                <div class="mb-2">
+                    <span class="fw-bold">{{ fatura.FaturaNo }}</span>
+                    <span class="badge bg-{{ 'success' if fatura.OdemeDurumu == 'Odendi' else 'warning text-dark' }} ms-1">
+                        {{ 'Ödendi' if fatura.OdemeDurumu == 'Odendi' else 'Ödenmedi' }}
+                    </span>
+                </div>
+                <a href="{{ url_for('fatura.detay', fatura_id=fatura.FaturaID) }}" class="btn btn-dark">
+                    <i class="bi bi-receipt me-1"></i>Faturayı Görüntüle / Yazdır
+                </a>
+                {% else %}
+                <form method="POST" action="{{ url_for('fatura.olustur', is_emri_id=is_emri.IsEmriID) }}"
+                      class="row g-2 justify-content-md-end align-items-end">
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">KDV (%)</label>
+                        <input type="number" name="kdv_orani" step="1" min="0" max="100"
+                               value="20" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-4">
+                        <label class="form-label small fw-semibold">Ödeme Tipi</label>
+                        <select name="odeme_tipi" class="form-select form-select-sm">
+                            <option value="">Sonra seç</option>
+                            <option value="Nakit">Nakit</option>
+                            <option value="Kredi Karti">Kredi Kartı</option>
+                            <option value="Havale/EFT">Havale / EFT</option>
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <button type="submit" class="btn btn-sm btn-primary w-100">
+                            <i class="bi bi-file-earmark-plus me-1"></i>Fatura Oluştur
+                        </button>
+                    </div>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById("parcaSecim").addEventListener("change", function () {
+    const secili = this.options[this.selectedIndex];
+    const fiyat = secili.getAttribute("data-fiyat");
+    if (fiyat !== null) {
+        document.getElementById("parcaFiyatInput").value = parseFloat(fiyat).toFixed(2);
+    }
+});
+</script>
 {% endblock %}

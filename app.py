@@ -2,8 +2,10 @@ from flask import Flask, render_template
 from config import Config
 from db import fetch_all, fetch_one
 from routes.arac import arac_bp
+from routes.fatura import fatura_bp
 from routes.is_emri import is_emri_bp
 from routes.musteri import musteri_bp
+from routes.parca import parca_bp
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -11,6 +13,8 @@ app.config.from_object(Config)
 app.register_blueprint(musteri_bp)
 app.register_blueprint(arac_bp)
 app.register_blueprint(is_emri_bp)
+app.register_blueprint(parca_bp)
+app.register_blueprint(fatura_bp)
 
 
 @app.route("/")

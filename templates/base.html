@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm no-print">
         <div class="container">
             <a class="navbar-brand" href="{{ url_for('index') }}">
                 <i class="bi bi-wrench-adjustable-circle me-2 text-warning"></i>Oto Servis Paneli
@@ -44,8 +44,15 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link disabled" href="#" title="5. Günde eklenecek">
+                        <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('parca.') else '' }}"
+                           href="{{ url_for('parca.liste') }}">
                             <i class="bi bi-box-seam me-1"></i>Yedek Parça
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('fatura.') else '' }}"
+                           href="{{ url_for('fatura.liste') }}">
+                            <i class="bi bi-receipt me-1"></i>Faturalar
                         </a>
                     </li>
                 </ul>
@@ -57,7 +64,7 @@
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, message in messages %}
-                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    <div class="alert alert-{{ category }} alert-dismissible fade show no-print" role="alert">
                         {{ message }}
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
@@ -68,7 +75,7 @@
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="bg-white border-top py-3 text-center text-muted small">
+    <footer class="bg-white border-top py-3 text-center text-muted small no-print">
         Oto Servis ve Bakım Yönetim Sistemi &copy; 2026
     </footer>
 
