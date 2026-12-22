@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}Müşteri Paneli - Oto Servis Yönetimi{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Müşteri Servis Takip Paneli</h3>
+    <p class="text-muted mb-0">
+        {{ musteri.AdSoyad if musteri else aktif_kullanici.ad_soyad }} — Araçlarınız, aktif servis süreçleriniz ve faturalarınız
+    </p>
+</div>
+
+{% if not musteri %}
+<div class="alert alert-info">
+    Hesabınızla eşleştirilmiş bir müşteri kaydı bulunamadı. Lütfen servis danışmanına başvurun.
+</div>
+{% else %}
+
+<!-- ARAÇLARIM -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-semibold">
+            <i class="bi bi-car-front-fill me-2 text-primary"></i>Kayıtlı Araçlarım ({{ araclar|length }})
+        </h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Plaka</th>
+                    <th>Marka / Model</th>
+                    <th>Model Yılı</th>
+                    <th>Yakıt</th>
+                    <th>Kilometre</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in araclar %}
+                <tr>
+                    <td><span class="badge bg-dark fs-6">{{ a.Plaka }}</span></td>
+                    <td class="fw-semibold">{{ a.Marka }} {{ a.Model }}</td>
+                    <td>{{ a.ModelYili }}</td>
+                    <td>{{ a.YakitTipi or '-' }}</td>
+                    <td>{{ "{:,}".format(a.Kilometre).replace(",", ".") }} km</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-3">Kayıtlı aracınız bulunmuyor.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- SERVİS SÜREÇLERİ -->
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-semibold">
+            <i class="bi bi-clipboard2-pulse me-2 text-warning"></i>İş Emirlerim ({{ is_emirleri|length }})
+        </h5>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Araç</th>
+                    <th>Şikayet</th>
+                    <th>Teknisyen</th>
+                    <th>Durum</th>
+                    <th>Giriş Tarihi</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ie in is_emirleri %}
+                <tr>
+                    <td class="fw-bold">#{{ ie.IsEmriID }}</td>
+                    <td>
+                        <div class="fw-bold">{{ ie.Plaka }}</div>
+                        <small class="text-muted">{{ ie.Marka }} {{ ie.Model }}</small>
+                    </td>
+                    <td>{{ ie.MusteriSikayeti }}</td>
+                    <td>{{ ie.TeknisyenAdi }}</td>
+                    <td>
+                        {% if ie.Durum == 'Onarim' %}
+                            <span class="badge bg-warning text-dark">Onarım</span>
+                        {% elif ie.Durum == 'Teshis' %}
+                            <span class="badge bg-info text-dark">Teşhis</span>
+                        {% elif ie.Durum == 'Teslime Hazir' %}
+                            <span class="badge bg-primary">Teslime Hazır</span>
+                        {% elif ie.Durum == 'Teslim Edildi' %}
+                            <span class="badge bg-success">Teslim Edildi</span>
+                        {% elif ie.Durum == 'Iptal' %}
+                            <span class="badge bg-danger">İptal</span>
+                        {% else %}
+                            <span class="badge bg-secondary">{{ ie.Durum }}</span>
+                        {% endif %}
+                    </td>
+                    <td><small>{{ ie.GirisTarihi.strftime('%d.%m.%Y %H:%M') if ie.GirisTarihi else '-' }}</small></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-3">Henüz servis kaydınız bulunmuyor.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- ARIZA TEŞHİS ONAYLARI -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="bi bi-check2-square me-2 text-info"></i>Arıza Teşhisleri ve Onaylar
+                </h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Araç</th>
+                            <th>Teşhis</th>
+                            <th>Tahmini Tutar</th>
+                            <th class="text-end">Onay</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ts in teshisler %}
+                        <tr>
+                            <td class="fw-semibold">{{ ts.Plaka }}</td>
+                            <td>{{ ts.TeshisAciklamasi }}</td>
+                            <td class="text-nowrap">
+                                {{ "{:,.2f}".format(ts.TahminiMaliyet).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+                            </td>
+                            <td class="text-end">
+                                {% if ts.MusteriOnayi %}
+                                    <span class="badge bg-success">Onaylandı</span>
+                                {% else %}
+                                    <form method="POST"
+                                          action="{{ url_for('auth.musteri_teshis_onayla', teshis_id=ts.TeshisID) }}"
+                                          onsubmit="return confirm('Bu arıza teşhisini ve tahmini maliyeti onaylıyor musunuz?');">
+                                        <button type="submit" class="btn btn-sm btn-primary">Onayla</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-3">Teşhis kaydı bulunmuyor.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- FATURALARIM -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-semibold">
+                    <i class="bi bi-receipt me-2 text-success"></i>Faturalarım
+                </h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Fatura No</th>
+                            <th>Araç</th>
+                            <th>Toplam</th>
+                            <th>Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in faturalar %}
+                        <tr>
+                            <td class="fw-semibold">{{ f.FaturaNo }}</td>
+                            <td>{{ f.Plaka }}</td>
+                            <td class="text-nowrap fw-semibold">
+                                {{ "{:,.2f}".format(f.GenelToplam).replace(",", "X").replace(".", ",").replace("X", ".") }} ₺
+                            </td>
+                            <td>
+                                {% if f.OdemeDurumu == 'Odendi' %}
+                                    <span class="badge bg-success">Ödendi</span>
+                                {% else %}
+                                    <span class="badge bg-warning text-dark">Ödenmedi</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-3">Fatura kaydınız bulunmuyor.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -32,17 +32,49 @@
                                    placeholder="Örn: 05321234567">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">E-posta</label>
+                            <label class="form-label fw-semibold">
+                                E-posta
+                                {% if musteri and musteri.KullaniciID %}
+                                <span class="text-danger">*</span>
+                                {% endif %}
+                            </label>
                             <input type="email" name="email" class="form-control" maxlength="120"
+                                   {{ 'required' if musteri and musteri.KullaniciID else '' }}
                                    value="{{ musteri.Email if musteri and musteri.Email else '' }}"
-                                   placeholder="Örn: ahmet@mail.com">
+                                   placeholder="Örn: ahmet@gmail.com">
                         </div>
                     </div>
 
-                    <div class="mb-4">
+                    <div class="mb-3">
                         <label class="form-label fw-semibold">Adres</label>
                         <textarea name="adres" class="form-control" rows="3" maxlength="250"
                                   placeholder="İlçe / İl veya açık adres...">{{ musteri.Adres if musteri and musteri.Adres else '' }}</textarea>
+                    </div>
+
+                    <div class="p-3 bg-light rounded border mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <label class="form-label fw-semibold mb-0">
+                                <i class="bi bi-key me-1 text-primary"></i>Müşteri Paneli Giriş Şifresi
+                            </label>
+                            {% if musteri and musteri.KullaniciID %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                Portal Girişi Aktif
+                            </span>
+                            {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+                                Hesap Henüz Yok
+                            </span>
+                            {% endif %}
+                        </div>
+                        <input type="password" name="sifre" class="form-control" minlength="6"
+                               placeholder="{{ 'Şifreyi değiştirmek istemiyorsanız boş bırakın' if musteri and musteri.KullaniciID else 'En az 6 karakter girilirse portal girişi açılır (opsiyonel)' }}">
+                        <div class="form-text">
+                            {% if musteri and musteri.KullaniciID %}
+                            E-posta, ad soyad veya telefon değişiklikleri müşteri giriş hesabına otomatik yansır.
+                            {% else %}
+                            E-posta ve şifre girerseniz müşteri bu bilgilerle Servis Takip Paneli'ne giriş yapabilir.
+                            {% endif %}
+                        </div>
                     </div>
 
                     <div class="d-flex justify-content-end gap-2">

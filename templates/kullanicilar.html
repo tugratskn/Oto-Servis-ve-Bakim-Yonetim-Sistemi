@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}Kullanıcı Yönetimi - Oto Servis Yönetimi{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h3 class="fw-bold mb-1">Kullanıcı ve Rol Yönetimi</h3>
+    <p class="text-muted mb-0">Sistemde toplam {{ kullanicilar|length }} kullanıcı kayıtlı</p>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header bg-white py-3">
+        <h5 class="mb-0 fw-semibold">
+            <i class="bi bi-person-plus me-2 text-primary"></i>Yeni Kullanıcı Ekle
+        </h5>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('auth.kullanici_ekle') }}" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Ad Soyad <span class="text-danger">*</span></label>
+                <input type="text" name="ad_soyad" class="form-control form-control-sm" maxlength="100" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">E-posta <span class="text-danger">*</span></label>
+                <input type="email" name="email" class="form-control form-control-sm" maxlength="120" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Şifre <span class="text-danger">*</span></label>
+                <input type="password" name="sifre" class="form-control form-control-sm" minlength="6" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Telefon</label>
+                <input type="text" name="telefon" class="form-control form-control-sm" maxlength="20" placeholder="05xx...">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Rol <span class="text-danger">*</span></label>
+                <select name="rol" class="form-select form-select-sm" required>
+                    {% for kod, etiket in roller %}
+                    <option value="{{ kod }}">{{ etiket }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12 text-end mt-2">
+                <button type="submit" class="btn btn-sm btn-primary px-4">
+                    <i class="bi bi-plus-lg me-1"></i>Kullanıcı Oluştur
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Ad Soyad</th>
+                    <th>E-posta</th>
+                    <th>Telefon</th>
+                    <th>Rol</th>
+                    <th>Durum</th>
+                    <th class="text-end">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for k in kullanicilar %}
+                <tr>
+                    <td class="text-muted">{{ k.KullaniciID }}</td>
+                    <td class="fw-semibold">{{ k.AdSoyad }}</td>
+                    <td>{{ k.Email }}</td>
+                    <td>{{ k.Telefon or '-' }}</td>
+                    <td>
+                        {% if k.Rol == 'Admin' %}
+                            <span class="badge bg-danger">Yönetici</span>
+                        {% elif k.Rol == 'Danisman' %}
+                            <span class="badge bg-primary">Servis Danışmanı</span>
+                        {% elif k.Rol == 'Teknisyen' %}
+                            <span class="badge bg-warning text-dark">Teknisyen</span>
+                        {% else %}
+                            <span class="badge bg-info text-dark">Müşteri</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if k.AktifMi %}
+                            <span class="badge bg-success-subtle text-success border border-success-subtle">Aktif</span>
+                        {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Pasif</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if k.KullaniciID != aktif_kullanici.id %}
+                        <form method="POST" action="{{ url_for('auth.kullanici_durum', kullanici_id=k.KullaniciID) }}" class="d-inline">
+                            <button type="submit"
+                                    class="btn btn-sm {{ 'btn-outline-danger' if k.AktifMi else 'btn-outline-success' }}">
+                                {{ 'Pasif Yap' if k.AktifMi else 'Aktif Et' }}
+                            </button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted small">Mevcut Hesap</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

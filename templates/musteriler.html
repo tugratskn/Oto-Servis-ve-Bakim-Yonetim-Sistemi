@@ -42,6 +42,7 @@
                     <th>Telefon</th>
                     <th>E-posta</th>
                     <th>Adres</th>
+                    <th>Portal Girişi</th>
                     <th>Araçlar</th>
                     <th class="text-end">İşlemler</th>
                 </tr>
@@ -54,6 +55,13 @@
                     <td>{{ m.Telefon }}</td>
                     <td>{{ m.Email or '-' }}</td>
                     <td><small class="text-muted">{{ m.Adres or '-' }}</small></td>
+                    <td>
+                        {% if m.KullaniciID %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">Aktif</span>
+                        {% else %}
+                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">Yok</span>
+                        {% endif %}
+                    </td>
                     <td>
                         <a href="{{ url_for('arac.liste', musteri_id=m.MusteriID) }}"
                            class="badge bg-info-subtle text-info border border-info-subtle text-decoration-none">
@@ -80,7 +88,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="7" class="text-center text-muted py-4">Kayıtlı müşteri bulunamadı.</td>
+                    <td colspan="8" class="text-center text-muted py-4">Kayıtlı müşteri bulunamadı.</td>
                 </tr>
                 {% endfor %}
             </tbody>

@@ -11,26 +11,38 @@
 <body>
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm no-print">
         <div class="container">
-            <a class="navbar-brand" href="{{ url_for('index') }}">
+            <a class="navbar-brand"
+               href="{{ url_for('auth.musteri_paneli') if aktif_kullanici and aktif_kullanici.rol == 'Musteri' else url_for('index') }}">
                 <i class="bi bi-wrench-adjustable-circle me-2 text-warning"></i>Oto Servis Paneli
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#anaMenu">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="anaMenu">
-                <ul class="navbar-nav ms-auto">
+                {% if aktif_kullanici %}
+                <ul class="navbar-nav me-auto">
+                    {% if aktif_kullanici.rol == 'Musteri' %}
+                    <li class="nav-item">
+                        <a class="nav-link {{ 'active' if request.endpoint == 'auth.musteri_paneli' else '' }}"
+                           href="{{ url_for('auth.musteri_paneli') }}">
+                            <i class="bi bi-speedometer2 me-1"></i>Servis Takip
+                        </a>
+                    </li>
+                    {% else %}
                     <li class="nav-item">
                         <a class="nav-link {{ 'active' if request.endpoint == 'index' else '' }}"
                            href="{{ url_for('index') }}">
                             <i class="bi bi-speedometer2 me-1"></i>Genel Bakış
                         </a>
                     </li>
+                    {% if aktif_kullanici.rol in ['Admin', 'Danisman'] %}
                     <li class="nav-item">
                         <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('musteri.') else '' }}"
                            href="{{ url_for('musteri.liste') }}">
                             <i class="bi bi-people me-1"></i>Müşteriler
                         </a>
                     </li>
+                    {% endif %}
                     <li class="nav-item">
                         <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('arac.') else '' }}"
                            href="{{ url_for('arac.liste') }}">
@@ -49,13 +61,51 @@
                             <i class="bi bi-box-seam me-1"></i>Yedek Parça
                         </a>
                     </li>
+                    {% if aktif_kullanici.rol in ['Admin', 'Danisman'] %}
                     <li class="nav-item">
                         <a class="nav-link {{ 'active' if request.endpoint and request.endpoint.startswith('fatura.') else '' }}"
                            href="{{ url_for('fatura.liste') }}">
                             <i class="bi bi-receipt me-1"></i>Faturalar
                         </a>
                     </li>
+                    {% endif %}
+                    {% if aktif_kullanici.rol == 'Admin' %}
+                    <li class="nav-item">
+                        <a class="nav-link {{ 'active' if request.endpoint == 'auth.kullanicilar' else '' }}"
+                           href="{{ url_for('auth.kullanicilar') }}">
+                            <i class="bi bi-shield-lock me-1"></i>Kullanıcılar
+                        </a>
+                    </li>
+                    {% endif %}
+                    {% endif %}
                 </ul>
+
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#"
+                           role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle"></i>
+                            <span>{{ aktif_kullanici.ad_soyad }}</span>
+                            <span class="badge bg-warning text-dark">{{ aktif_kullanici.rol_etiket }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('auth.profil') }}">
+                                    <i class="bi bi-key me-2"></i>Hesabım & Şifre
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form method="POST" action="{{ url_for('auth.cikis') }}">
+                                    <button type="submit" class="dropdown-item text-danger">
+                                        <i class="bi bi-box-arrow-right me-2"></i>Çıkış Yap
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+                {% endif %}
             </div>
         </div>
     </nav>
