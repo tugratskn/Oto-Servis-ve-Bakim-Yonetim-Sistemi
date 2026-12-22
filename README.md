@@ -53,7 +53,7 @@ pip install -r requirements.txt
 ```
 
 ### 3. Ortam Değişkenlerini Ayarlama
-Proje ana klasöründe `.env` adında bir dosya oluşturup kendi SQL Server bilgilerinize göre doldurun:
+Proje ana klasöründeki `.env.example` dosyasını `.env` olarak kopyalayıp kendi SQL Server bilgilerinize göre düzenleyin:
 
 ```env
 DB_SERVER=localhost
@@ -107,9 +107,11 @@ Oto-Servis-ve-Bakim-Yonetim-Sistemi/
 │   ├── parca_form.html
 │   ├── parcalar.html
 │   └── profil.html
+├── .env.example
 ├── .gitignore
 ├── app.py
 ├── config.py
 ├── db.py
+├── README.md
 └── requirements.txt
 ```
